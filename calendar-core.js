@@ -4,6 +4,9 @@
   const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   function buildYearData(year) {
+    if (!Number.isSafeInteger(year) || year < 1 || year > 9999) {
+      throw new RangeError("西暦1〜9999年の整数を指定してください。");
+    }
     const months = [];
     const holidayMap = HolidayProvider.getHolidaysForYear(year);
 

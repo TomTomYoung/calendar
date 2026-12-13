@@ -32,12 +32,12 @@
           day.weekdayName,
           day.weekdayIndexInMonth,
           day.isHoliday ? "true" : "false",
-          day.holidayName ? day.holidayName.replace(/"/g, '""') : "",
-          eraName.replace(/"/g, '""'),
+          day.holidayName || "",
+          eraName,
           eraYear
         ].map(function (v) {
-          if (/[",\n]/.test(String(v))) {
-            return '"' + String(v) + '"';
+          if (/[",\r\n]/.test(String(v))) {
+            return '"' + String(v).replace(/"/g, '""') + '"';
           }
           return String(v);
         }).join(","));
@@ -48,12 +48,8 @@
   }
 
   function yamlEscapeString(str) {
-    if (str === null || str === undefined) return "''";
-    if (str === "") return "''";
-    if (/^[a-zA-Z0-9_\-]+$/.test(str)) {
-      return str;
-    }
-    return "'" + String(str).replace(/'/g, "''") + "'";
+    // JSON quoting keeps embedded line breaks and YAML-like words as strings.
+    return JSON.stringify(String(str));
   }
 
   function toYAML(yearData) {

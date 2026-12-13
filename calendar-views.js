@@ -7,11 +7,12 @@
   });
 
   const defaultViewOptions = {
+    firstDay: 0,
     typography: {
       fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      fontSize: "12px",
-      weekdayTextColor: "#000000",
-      weekendTextColor: "#cc0000",
+      fontSize: "14px",
+      weekdayTextColor: "#243436",
+      weekendTextColor: "#a33826",
       holidayTextColor: "#cc0000",
       nthWeekdayTextColor: {
         1: null,
@@ -42,12 +43,12 @@
       border: {
         width: 1,
         style: "solid",
-        color: "#dddddd",
+        color: "#e9ebe5",
         radius: 0
       }
     },
     labels: {
-      yearMonthFormat: "{year} / {month}",
+      yearMonthFormat: "{year}年 {month}月",
       weekdayLabels: DEFAULT_WEEKDAY_LABELS,
       dayNumberLabels: DEFAULT_DAY_NUMBER_LABELS
     }
@@ -59,6 +60,7 @@
 
   function mergeDeep(target, source) {
     Object.keys(source || {}).forEach(function (key) {
+      if (!Object.hasOwn(target, key)) return;
       const value = source[key];
       if (value && typeof value === "object" && !Array.isArray(value)) {
         if (!target[key] || typeof target[key] !== "object" || Array.isArray(target[key])) {
@@ -74,8 +76,9 @@
     return target;
   }
 
+  const prepared = new WeakSet();
   function mergeOptions(options) {
-    if (options && options.__calendarViewMerged) {
+    if (prepared.has(options)) {
       return options;
     }
     const merged = clone(defaultViewOptions);
@@ -117,17 +120,12 @@
       });
       merged.labels.dayNumberLabels = filled;
     }
-    Object.defineProperty(merged, "__calendarViewMerged", {
-      value: true,
-      enumerable: false,
-      configurable: false,
-      writable: false
-    });
+    prepared.add(merged);
     return merged;
   }
 
   function ensureMerged(options) {
-    return options && options.__calendarViewMerged ? options : mergeOptions(options);
+    return prepared.has(options) ? options : mergeOptions(options);
   }
 
   function formatYearMonthLabel(formatString, year, month) {
@@ -247,15 +245,14 @@
     return String(label);
   }
 
-  function getDayNumberLabel(dayNumber, options) {
-    const opt = ensureMerged(options);
-    const labels = opt.labels.dayNumberLabels;
-    const index = Math.max(1, Math.min(31, dayNumber)) - 1;
-    const label = labels[index];
-    if (label === undefined || label === null) {
-      return String(dayNumber);
-    }
-    return String(label);
+  function describe(el, year, month, day, options) {
+    const label = year + "年" + month + "月" + day.date + "日　第" +
+      day.weekdayIndexInMonth + options.labels.weekdayLabels[day.weekday] + "曜日";
+    el.title = label + (day.holidayName ? "　" + day.holidayName : "");
+    el.setAttribute("aria-label", el.title);
+    el.dataset.weekday = day.weekday;
+    el.setAttribute("role", "button");
+    el.tabIndex = -1;
   }
 
   function renderGrid(container, yearData, options) {
@@ -264,20 +261,23 @@
     const mergedOptions = mergeOptions(options);
 
     yearData.months.forEach(function (month) {
-      const mergedOptions = mergeOptions(options);
       const monthWrapper = document.createElement("div");
       monthWrapper.className = "calendar-month-grid";
 
       const title = document.createElement("h2");
       title.textContent = formatYearMonthLabel(mergedOptions.labels.yearMonthFormat, yearData.year, month.month);
       monthWrapper.appendChild(title);
+      monthWrapper.dataset.month = month.month;
 
       const table = document.createElement("table");
+      table.setAttribute("aria-label", title.textContent);
       table.style.width = (mergedOptions.cell.width * 7) + "px";
 
       const thead = document.createElement("thead");
       const trHead = document.createElement("tr");
-      mergedOptions.labels.weekdayLabels.forEach(function (label) {
+      const offset = mergedOptions.firstDay === 1 ? 1 : 0;
+      const labels = mergedOptions.labels.weekdayLabels;
+      labels.slice(offset).concat(labels.slice(0, offset)).forEach(function (label) {
         const th = document.createElement("th");
         th.textContent = label;
         applyWeekdayLabelStyle(th, "column", mergedOptions);
@@ -290,7 +290,7 @@
       let tr = document.createElement("tr");
       let cellIndex = 0;
 
-      const firstWeekday = month.days[0].weekday;
+      const firstWeekday = (month.days[0].weekday - offset + 7) % 7;
       for (let i = 0; i < firstWeekday; i++) {
         const emptyTd = document.createElement("td");
         tr.appendChild(emptyTd);
@@ -311,9 +311,7 @@
 
         applyCellStyle(td, day, mergedOptions);
 
-        td.title = "曜日: " + day.weekdayName +
-                   (day.weekdayIndexInMonth ? " / 第" + day.weekdayIndexInMonth + "週" : "") +
-                   (day.isHoliday && day.holidayName ? " / " + day.holidayName : "");
+        describe(td, yearData.year, month.month, day, mergedOptions);
 
         tr.appendChild(td);
         cellIndex++;
@@ -358,9 +356,7 @@
         cell.textContent = getDayNumberLabel(day.date, mergedOptions);
         applyCellStyle(cell, day, mergedOptions);
 
-        cell.title = "曜日: " + day.weekdayName +
-                     (day.weekdayIndexInMonth ? " / 第" + day.weekdayIndexInMonth + "週" : "") +
-                     (day.isHoliday && day.holidayName ? " / " + day.holidayName : "");
+        describe(cell, yearData.year, month.month, day, mergedOptions);
 
         daysWrapper.appendChild(cell);
       });
@@ -396,9 +392,7 @@
         cell.textContent = getDayNumberLabel(day.date, mergedOptions);
         applyCellStyle(cell, day, mergedOptions);
 
-        cell.title = "曜日: " + day.weekdayName +
-                     (day.weekdayIndexInMonth ? " / 第" + day.weekdayIndexInMonth + "週" : "") +
-                     (day.isHoliday && day.holidayName ? " / " + day.holidayName : "");
+        describe(cell, yearData.year, month.month, day, mergedOptions);
 
         col.appendChild(cell);
       });
@@ -410,6 +404,8 @@
   }
 
   global.CalendarViews = {
+    defaults: () => clone(defaultViewOptions),
+    mergeOptions,
     renderGrid: renderGrid,
     renderRow: renderRow,
     renderColumn: renderColumn

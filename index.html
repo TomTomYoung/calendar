@@ -1,395 +1,81 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <title>カレンダー生成アプリ</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      margin: 16px;
-      font-size: 14px;
-    }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-      align-items: center;
-    }
-    .controls label {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    #calendarContainer {
-      margin-top: 12px;
-    }
-    .style-editor {
-      margin-top: 12px;
-    }
-    .style-editor textarea {
-      width: 100%;
-      min-height: 160px;
-      font-family: "Consolas", "Menlo", "Monaco", monospace;
-      white-space: pre;
-    }
-    .style-editor-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 4px;
-      font-weight: bold;
-    }
-    .style-editor-note {
-      font-size: 12px;
-      color: #555;
-      margin: 4px 0 0;
-    }
-    .style-parameter-reference {
-      margin-top: 8px;
-      padding: 8px;
-      border: 1px solid #e0e0e0;
-      border-radius: 4px;
-      background: #f8f8f8;
-      font-size: 12px;
-    }
-    .style-parameter-reference-title {
-      font-weight: bold;
-      margin-bottom: 4px;
-    }
-    .style-parameter-reference dl {
-      margin: 0;
-      display: grid;
-      grid-template-columns: auto 1fr;
-      column-gap: 12px;
-      row-gap: 4px;
-    }
-    .style-parameter-reference dt {
-      font-family: "Consolas", "Menlo", "Monaco", monospace;
-      background: #fff;
-      border: 1px solid #dedede;
-      border-radius: 4px;
-      padding: 2px 4px;
-      align-self: center;
-    }
-    .style-parameter-reference dd {
-      margin: 0;
-      line-height: 1.4;
-    }
-    .calendar-month-grid {
-      display: inline-block;
-      margin: 8px;
-      border: 1px solid #ccc;
-      padding: 4px 8px 8px 8px;
-    }
-    .calendar-month-grid h2 {
-      font-size: 14px;
-      margin: 4px 0;
-      text-align: center;
-    }
-    .calendar-month-grid table {
-      border-collapse: collapse;
-      width: 100%;
-      table-layout: fixed;
-      font-size: 12px;
-    }
-    .calendar-month-grid th,
-    .calendar-month-grid td {
-      border: 1px solid #ddd;
-      height: 28px;
-      text-align: center;
-      padding: 0;
-    }
-    .calendar-row-month {
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .calendar-row-month > span {
-      min-width: 72px;
-    }
-    .calendar-row-days {
-      display: flex;
-      gap: 2px;
-      flex-wrap: wrap;
-    }
-    .calendar-row-cell {
-      border: 1px solid #ddd;
-      min-width: 24px;
-      min-height: 24px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .calendar-column-wrapper {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-    }
-    .calendar-column-month {
-      border: 1px solid #ccc;
-      padding: 4px;
-      min-width: 60px;
-      font-size: 12px;
-    }
-    .calendar-column-month > div:first-child {
-      text-align: center;
-      margin-bottom: 4px;
-      font-weight: bold;
-    }
-    .calendar-column-cell {
-      border: 1px solid #ddd;
-      min-height: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    #exportOutput {
-      width: 100%;
-      height: 200px;
-      margin-top: 12px;
-      font-family: "Consolas", "Menlo", "Monaco", monospace;
-      white-space: pre;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>万年カレンダー｜日付と曜日の計算</title>
+  <link rel="stylesheet" href="calendar.css">
+  <script defer src="calendar-algorithms.js"></script>
+  <script defer src="calendar-extensions.js"></script>
+  <script defer src="calendar-core.js"></script>
+  <script defer src="calendar-views.js"></script>
+  <script defer src="data-export.js"></script>
+  <script defer src="calendar-ui.js"></script>
 </head>
 <body>
-  <div class="controls">
-    <label>
-      年:
-      <input id="yearInput" type="number" value="2025" min="1" step="1">
-    </label>
-    <label>
-      アルゴリズム:
-      <select id="algorithmSelect">
-        <option value="sakamoto">Sakamoto</option>
-        <option value="zeller">Zeller</option>
-        <option value="dateApi">Date API</option>
-      </select>
-    </label>
-    <label>
-      ビュー:
-      <select id="viewSelect">
-        <option value="grid">グリッド（月間カレンダー）</option>
-        <option value="row">行ビュー（月ごと横一列）</option>
-        <option value="column">列ビュー（月ごと縦並び）</option>
-      </select>
-    </label>
-    <button id="generateButton">生成</button>
-    <button id="exportJsonButton">JSON</button>
-    <button id="exportCsvButton">CSV</button>
-    <button id="exportYamlButton">YAML</button>
-  </div>
-
-  <div class="style-editor">
-    <div class="style-editor-header">
-      <span>セルスタイル設定 (JSON)</span>
-      <button id="applyStyleButton">スタイル適用</button>
+<main>
+  <header>
+    <h1><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6h24v23H4zM10 3v6M22 3v6M4 13h24" fill="none" stroke="currentColor" stroke-width="2.5"/><path fill="#cc5439" d="M9 17h6v6H9z"/></svg>万年カレンダー</h1>
+    <button id="today">今日</button>
+    <button id="print">印刷</button>
+    <button id="export" class="primary">書き出す</button>
+  </header>
+  <form id="controls">
+    <div class="period">
+      <button type="button" id="prev" aria-label="前の月">‹</button>
+      <label><input id="yearInput" aria-label="西暦年" type="number" min="1" max="9999" required step="1" inputmode="numeric">年</label>
+      <select id="month" aria-label="月"></select>
+      <button type="button" id="next" aria-label="次の月">›</button>
     </div>
-    <textarea id="styleJsonInput" spellcheck="false"></textarea>
-    <p class="style-editor-note">※スタイル設定はカレンダーデータとは独立しており、JSON/CSV/YAMLエクスポートには含まれません。</p>
-    <div class="style-parameter-reference">
-      <div class="style-parameter-reference-title">主なスタイル項目と意味</div>
+    <label>表示<select id="viewSelect">
+      <option value="month">月間</option><option value="grid">年間</option>
+      <option value="row">月ごとに横一列</option><option value="column">月ごとに縦一列</option>
+    </select></label>
+    <label id="week">週の始まり<select id="firstDay"><option value="0">日曜</option><option value="1">月曜</option></select></label>
+    <label>曜日計算<select id="algorithmSelect"><option value="sakamoto">Sakamoto</option><option value="zeller">Zeller</option><option value="dateApi">Date API</option></select></label>
+    <button id="generateButton">表示を更新</button>
+  </form>
+  <p id="error" role="alert"></p>
+  <div id="layout">
+    <div id="calendarContainer" aria-label="カレンダー"></div>
+    <aside aria-live="polite">
+      <h2 id="chosen"></h2>
+      <strong id="weekday"></strong>
+      <p id="nth"></p>
+      <div id="meter"><span></span></div>
+      <p id="elapsed"></p><p id="left"></p>
+      <p id="agreement"></p>
+    </aside>
+  </div>
+  <p class="help">日付を選ぶと、その年の何日目かを確認できます。矢印キーでも移動できます。全期間をグレゴリオ暦で計算し、標準設定では祝日を含めません。</p>
+  <details id="stylePanel">
+    <summary>配色・ラベル・セルの設定</summary>
+    <p>設定は表示と印刷に使います。日付データに設定は含まれません。月間ではセルを画面の幅に合わせます。</p>
+    <div class="style">
+      <textarea id="styleJsonInput" spellcheck="false" aria-label="スタイルのJSON"></textarea>
       <dl id="styleParameterList"></dl>
     </div>
+    <p id="styleMessage" role="status"></p>
+    <button id="applyStyleButton" class="primary">設定を適用</button>
+    <button id="resetStyle">初期設定に戻す</button>
+  </details>
+  <details><summary>曜日の計算方法</summary>
+    <p>坂本のアルゴリズムは、年とうるう年の補正に月別の値と日を加え、7で割った余りを曜日にします。ツェラーの公式では1月と2月を前年の13月と14月に読み替え、世紀と年を分けて計算します。</p>
+    <p>Date APIはブラウザのUTC日付を使います。選択した日付では3通りの計算結果を照合します。書き出すデータでは日曜が0、土曜が6です。</p>
+  </details>
+</main>
+<dialog id="output">
+  <div class="dialog-top"><h2>日付データを書き出す</h2><button id="close">閉じる</button></div>
+  <p id="exportTitle"></p>
+  <div id="formats">
+    <button id="exportJsonButton" data-format="JSON">JSON</button>
+    <button id="exportCsvButton" data-format="CSV">CSV</button>
+    <button id="exportYamlButton" data-format="YAML">YAML</button>
   </div>
-
-  <div id="calendarContainer"></div>
-
-  <textarea id="exportOutput" placeholder="エクスポート結果"></textarea>
-
-  <script src="calendar-algorithms.js"></script>
-  <script src="calendar-extensions.js"></script>
-  <script src="calendar-core.js"></script>
-  <script src="calendar-views.js"></script>
-  <script src="data-export.js"></script>
-  <script>
-    (function () {
-      const yearInput = document.getElementById("yearInput");
-      const algorithmSelect = document.getElementById("algorithmSelect");
-      const viewSelect = document.getElementById("viewSelect");
-      const generateButton = document.getElementById("generateButton");
-      const exportJsonButton = document.getElementById("exportJsonButton");
-      const exportCsvButton = document.getElementById("exportCsvButton");
-      const exportYamlButton = document.getElementById("exportYamlButton");
-      const calendarContainer = document.getElementById("calendarContainer");
-      const exportOutput = document.getElementById("exportOutput");
-      const styleJsonInput = document.getElementById("styleJsonInput");
-      const applyStyleButton = document.getElementById("applyStyleButton");
-      const styleParameterList = document.getElementById("styleParameterList");
-
-      let currentYearData = null;
-      const DEFAULT_DAY_NUMBER_LABELS = Array.from({ length: 31 }, function (_, index) {
-        return String(index + 1);
-      });
-
-      const defaultStyleOptions = {
-        typography: {
-          fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-          fontSize: "11px",
-          weekdayTextColor: "#000000",
-          weekendTextColor: "#c03636",
-          holidayTextColor: "#c03636",
-          nthWeekdayTextColor: {
-            1: null,
-            2: null,
-            3: null,
-            4: "#0044cc",
-            5: "#008800"
-          }
-        },
-        cell: {
-          width: 28,
-          height: 24,
-          paddingX: 0,
-          paddingY: 0,
-          backgroundColor: "#ffffff",
-          backgroundColors: {
-            weekday: null,
-            weekend: null,
-            holiday: null,
-            nthWeekday: {
-              1: null,
-              2: null,
-              3: null,
-              4: null,
-              5: null
-            }
-          },
-          border: {
-            width: 1,
-            style: "solid",
-            color: "#dddddd",
-            radius: 0
-          }
-        },
-        labels: {
-          yearMonthFormat: "{year} / {month}",
-          weekdayLabels: ["日", "月", "火", "水", "木", "金", "土"],
-          dayNumberLabels: DEFAULT_DAY_NUMBER_LABELS
-        }
-      };
-
-      const STYLE_PARAMETER_DESCRIPTIONS = [
-        { path: "typography.fontFamily", description: "セル内テキストのフォントファミリ" },
-        { path: "typography.fontSize", description: "セル内テキストのサイズ (px, rem 等)" },
-        { path: "typography.weekdayTextColor", description: "平日の文字色" },
-        { path: "typography.weekendTextColor", description: "土日の文字色" },
-        { path: "typography.holidayTextColor", description: "祝日の文字色" },
-        { path: "typography.nthWeekdayTextColor['4']", description: "第4◯曜日のみ別色にする例" },
-        { path: "cell.width", description: "セルの横幅 (px)" },
-        { path: "cell.height", description: "セルの高さ (px)" },
-        { path: "cell.paddingX", description: "セル左右の余白 (px)" },
-        { path: "cell.paddingY", description: "セル上下の余白 (px)" },
-        { path: "cell.backgroundColor", description: "セル背景色" },
-        { path: "cell.backgroundColors.weekday", description: "平日のセル背景色 (null で共通色)" },
-        { path: "cell.backgroundColors.weekend", description: "土日のセル背景色" },
-        { path: "cell.backgroundColors.holiday", description: "祝日のセル背景色" },
-        { path: "cell.backgroundColors.nthWeekday['4']", description: "第4◯曜日のみ背景色を変える例" },
-        { path: "cell.border.width", description: "セル境界線の太さ (px)" },
-        { path: "cell.border.color", description: "セル境界線の色" },
-        { path: "cell.border.style", description: "セル境界線のスタイル (solid, dashed など)" },
-        { path: "cell.border.radius", description: "セル角の丸み (px)" },
-        { path: "labels.yearMonthFormat", description: "{year}/{month}を差し替える年月表示テンプレート" },
-        { path: "labels.weekdayLabels", description: "曜日ラベル（7件の配列）" },
-        { path: "labels.dayNumberLabels", description: "1〜31日の表示内容（31件の配列）" }
-      ];
-
-      function cloneDefaultStyleOptions() {
-        return JSON.parse(JSON.stringify(defaultStyleOptions));
-      }
-
-      function mergeDeep(target, source) {
-        Object.keys(source).forEach(function (key) {
-          const value = source[key];
-          if (value && typeof value === "object" && !Array.isArray(value)) {
-            if (!target[key] || typeof target[key] !== "object" || Array.isArray(target[key])) {
-              target[key] = {};
-            }
-            mergeDeep(target[key], value);
-          } else if (Array.isArray(value)) {
-            target[key] = value.slice();
-          } else {
-            target[key] = value;
-          }
-        });
-      }
-
-      let viewStyleOptions = cloneDefaultStyleOptions();
-
-      function updateStyleEditor() {
-        styleJsonInput.value = JSON.stringify(viewStyleOptions, null, 2);
-      }
-
-      function renderStyleParameterReference() {
-        if (!styleParameterList) return;
-        styleParameterList.innerHTML = STYLE_PARAMETER_DESCRIPTIONS.map(function (item) {
-          return "<dt><code>" + item.path + "</code></dt><dd>" + item.description + "</dd>";
-        }).join("");
-      }
-
-      function render() {
-        const year = parseInt(yearInput.value, 10);
-        if (!Number.isFinite(year) || year < 1) {
-          alert("正しい西暦年を入力してください。");
-          return;
-        }
-
-        CalendarAlgorithmManager.setCalendarAlgorithm(algorithmSelect.value);
-        currentYearData = CalendarCore.buildYearData(year);
-
-        calendarContainer.innerHTML = "";
-
-        const view = viewSelect.value;
-        const viewOptions = JSON.parse(JSON.stringify(viewStyleOptions));
-
-        if (view === "grid") {
-          CalendarViews.renderGrid(calendarContainer, currentYearData, viewOptions);
-        } else if (view === "row") {
-          CalendarViews.renderRow(calendarContainer, currentYearData, viewOptions);
-        } else if (view === "column") {
-          CalendarViews.renderColumn(calendarContainer, currentYearData, viewOptions);
-        }
-      }
-
-      applyStyleButton.addEventListener("click", function () {
-        try {
-          const parsed = JSON.parse(styleJsonInput.value);
-          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-            throw new Error("オブジェクト形式のJSONを入力してください。");
-          }
-          const merged = cloneDefaultStyleOptions();
-          mergeDeep(merged, parsed);
-          viewStyleOptions = merged;
-          updateStyleEditor();
-          render();
-        } catch (error) {
-          alert("JSONを正しく入力してください。\n" + error.message);
-        }
-      });
-
-      generateButton.addEventListener("click", render);
-
-      exportJsonButton.addEventListener("click", function () {
-        if (!currentYearData) render();
-        exportOutput.value = DataExport.toJSON(currentYearData);
-      });
-
-      exportCsvButton.addEventListener("click", function () {
-        if (!currentYearData) render();
-        exportOutput.value = DataExport.toCSV(currentYearData);
-      });
-
-      exportYamlButton.addEventListener("click", function () {
-        if (!currentYearData) render();
-        exportOutput.value = DataExport.toYAML(currentYearData);
-      });
-
-      renderStyleParameterReference();
-      updateStyleEditor();
-      render();
-    })();
-  </script>
+  <textarea id="exportOutput" readonly aria-label="書き出す内容"></textarea>
+  <button id="download" class="primary">ファイルを保存</button>
+  <button id="copy">コピー</button>
+  <p id="copied" role="status"></p>
+</dialog>
 </body>
 </html>
