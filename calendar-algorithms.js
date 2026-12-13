@@ -22,15 +22,17 @@
     },
 
     dateApi: function (y, m, d) {
-      const date = new Date(y, m - 1, d);
-      return date.getDay();
+      // setUTCFullYear preserves 1–99 and avoids local civil-time jumps.
+      const date = new Date(0);
+      date.setUTCFullYear(y, m - 1, d);
+      return date.getUTCDay();
     }
   };
 
   let currentAlgorithm = "sakamoto";
 
   function setCalendarAlgorithm(name) {
-    if (!CalendarAlgorithms[name]) {
+    if (!Object.hasOwn(CalendarAlgorithms, name)) {
       throw new Error("Unknown calendar algorithm: " + name);
     }
     currentAlgorithm = name;
